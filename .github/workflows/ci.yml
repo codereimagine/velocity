@@ -20,7 +20,7 @@ jobs:
         run: pip install ruff==0.15.18 && ruff check agent
       - name: page keeps its CSP
         run: python .github/ci/csp_check.py
-      - uses: actions/setup-node@v6
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
           cache: npm
