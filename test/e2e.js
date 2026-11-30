@@ -316,6 +316,16 @@ async function interceptSpeed(ctx) {
       await new Promise(r => setTimeout(r, 120));
       route.fulfill({ status: 200, headers: { 'access-control-allow-origin': '*' }, body: '{}' });
     });
+    // count upload POSTs in flight as the app sees them (its fetch promise), not from the harness:
+    // a sequential uploader is never above 1, two pumps reach 2. Independent of runner speed.
+    await ctx.addInitScript(() => {
+      const f = window.fetch; const s = window.__up = { now: 0, max: 0, overlapStarts: 0 };
+      window.fetch = function (u) {
+        if (!/__up$/.test(String(u))) return f.apply(this, arguments);
+        if (s.now >= 1) s.overlapStarts++; s.now++; s.max = Math.max(s.max, s.now);
+        return f.apply(this, arguments).finally(() => { s.now--; });
+      };
+    });
     const p = await ctx.newPage();
     const errors = []; p.on('pageerror', e => errors.push(String(e)));
     // observe true concurrency from the harness side
@@ -344,7 +354,12 @@ async function interceptSpeed(ctx) {
     await p.waitForFunction(() => document.getElementById('status').textContent === 'COMPLETE', null, { timeout: 40000 });
     ok('ping uses 8+ samples', pingReqs >= 8, 'pingReqs=' + pingReqs);
     ok('download runs parallel streams (2+ in flight)', maxDown >= 2, 'maxDown=' + maxDown);
-    ok('upload keeps 2 POSTs in flight (sustained)', upOverlapMs >= 800, 'overlap=' + upOverlapMs + 'ms');
+    // structural, from the app's side: two pumps keep 2 uploads in flight on nearly every POST; a
+    // sequential uploader never exceeds 1. Harness-side overlap time depends on runner speed and is
+    // reported only (CI once measured 463 ms against the old 800 ms threshold, then passed on rerun).
+    const up = await p.evaluate(() => window.__up);
+    ok('upload keeps 2 POSTs in flight (sustained)', up.max >= 2 && up.overlapStarts >= 3,
+      'max in flight=' + up.max + ', overlapping starts=' + up.overlapStarts + ', harness overlap=' + upOverlapMs + 'ms');
 
     // RUN RECEIPT — rides the existing info-note chrome
     const hasInfo = await p.evaluate(() => !!document.getElementById('cinfo'));
