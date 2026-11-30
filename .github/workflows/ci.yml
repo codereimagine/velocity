@@ -16,5 +16,16 @@ jobs:
           python-version: '3.12'
       - name: agent compiles
         run: python -m compileall -q agent
+      - name: agent lint
+        run: pip install ruff==0.15.18 && ruff check agent
       - name: page keeps its CSP
         run: python .github/ci/csp_check.py
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: install headless Chromium
+        run: npx playwright install --with-deps --only-shell chromium
+      - name: end-to-end tests
+        run: npm test

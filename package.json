@@ -1,0 +1,12 @@
+{
+  "name": "velocity",
+  "private": true,
+  "license": "Apache-2.0",
+  "description": "Test harness only: the app itself is a single index.html with no build step.",
+  "scripts": {
+    "test": "node test/e2e.js && node test/served.js"
+  },
+  "devDependencies": {
+    "playwright": "^1.65.1"
+  }
+}
