@@ -15,7 +15,11 @@ routes (404 otherwise), no request data ever reaches a shell, subprocess args ar
 static lists, 3s command timeout, no logging of request bodies.
 Run: python3 velocity_agent.py   ·   stop: Ctrl+C
 """
-import json, platform, re, subprocess, time
+import json
+import platform
+import re
+import subprocess
+import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 PORT = 7717
@@ -44,7 +48,8 @@ def parse_proc_net_dev(text, exclude=("lo",)):
             continue
         cols = rest.split()
         if len(cols) >= 9:
-            rx += int(cols[0]); tx += int(cols[8])
+            rx += int(cols[0])
+            tx += int(cols[8])
     return rx, tx
 
 def parse_pwsh_netstats(text):
@@ -53,7 +58,8 @@ def parse_pwsh_netstats(text):
     for line in text.splitlines():
         cols = line.split()
         if len(cols) >= 3 and cols[-1].isdigit() and cols[-2].isdigit():
-            rx += int(cols[-2]); tx += int(cols[-1])
+            rx += int(cols[-2])
+            tx += int(cols[-1])
     return rx, tx
 
 def rssi_to_unit(dbm):
