@@ -19,8 +19,10 @@ self.addEventListener("fetch", function (e) {
   if (req.method !== "GET" || url.origin !== self.location.origin) return;   // live traffic: hands off
   if (req.mode === "navigate") {
     // network first, so an update is never stuck behind the cache; the saved page only when offline
+    // only a good response replaces the saved page, so an error page is never kept for offline
     e.respondWith(fetch(req).then(function (res) {
-      var copy = res.clone(); caches.open(CACHE).then(function (c) { c.put("./", copy); }); return res;
+      if (res.ok) { var copy = res.clone(); caches.open(CACHE).then(function (c) { c.put("./", copy); }); }
+      return res;
     }).catch(function () { return caches.match("./"); }));
     return;
   }
